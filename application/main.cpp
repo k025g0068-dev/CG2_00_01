@@ -110,11 +110,6 @@ struct MaterialData {
 	std::string textureFilePath;
 };
 
-struct ModelData {
-	std::vector<VertexData>vertices;
-	MaterialData material;
-};
-
 struct ChunkHeader {
 	char id[4];
 	int32_t size;
@@ -179,6 +174,18 @@ struct SpotLight {
 	float decay;
 	float cosAngle;
 	float padding[2];
+};
+
+struct Node {
+	Matrix4x4 localMatrix;
+	std::string name;
+	std::vector<Node>children;
+};
+
+struct  ModelData {
+	std::vector<VertexData>vertices;
+	MaterialData material;
+	Node rootNode;
 };
 
 bool IsCollision(const AABB& aabb, const Vector3& point) {
@@ -777,31 +784,53 @@ MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const st
 	return materialData;
 }
 
+Node ReadNode(aiNode* node) {
+	Node result;
 
-ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename)
+	// ① localMatrix を取り出す
+	aiMatrix4x4 aiLocalMatrix = node->mTransformation;
+	aiLocalMatrix.Transpose(); // assimpは列ベクトル形式なので、行ベクトル形式に転置する
+	for (int i = 0; i < 4; ++i) {
+		for (int j = 0; j < 4; ++j) {
+			result.localMatrix.m[i][j] = aiLocalMatrix[i][j];
+		}
+	}
+
+	// ② 名前を取り出す
+	result.name = node->mName.C_Str();
+
+	// ③ 子Nodeを再帰で読む
+	result.children.resize(node->mNumChildren);
+	for (uint32_t childIndex = 0; childIndex < node->mNumChildren; ++childIndex) {
+		result.children[childIndex] = ReadNode(node->mChildren[childIndex]);
+	}
+
+	return result;
+}
+
+ModelData LoadModelFile(const std::string& directoryPath, const std::string& filename)
 {
-
-
 	ModelData modelData;//構築するModelData
-	std::vector<Vector4> positions;//位置
-	std::vector<Vector3> normals;//法線
-	std::vector<Vector2> texcoords;//テクスチャ座標
-	std::string line;//ファイルから読んだ1行を格納するもの
 
 	Assimp::Importer importer;
 	std::string filePath = directoryPath + "/" + filename;
 	const aiScene* scene = importer.ReadFile(filePath.c_str(), aiProcess_FlipWindingOrder | aiProcess_FlipUVs);
-	assert(scene->HasMeshes());
+	assert(scene && scene->HasMeshes()); // ファイルが開けない/メッシュがないときは止める
 
+	modelData.rootNode = ReadNode(scene->mRootNode);
+
+	// Meshを解析する
 	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
 		aiMesh* mesh = scene->mMeshes[meshIndex];
 		assert(mesh->HasNormals());
 		assert(mesh->HasTextureCoords(0));
 
-		for (uint32_t faceIndex = 0; faceIndex < scene->mNumMeshes; ++faceIndex) {
+		// Faceを解析する
+		for (uint32_t faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex) {
 			aiFace& face = mesh->mFaces[faceIndex];
-			assert(face.mNumIndices == 3);
+			assert(face.mNumIndices == 3); // 三角形のみ対応
 
+			// Vertexを解析する
 			for (uint32_t element = 0; element < face.mNumIndices; ++element) {
 				uint32_t vertexIndex = face.mIndices[element];
 				aiVector3D& position = mesh->mVertices[vertexIndex];
@@ -812,87 +841,24 @@ ModelData LoadObjFile(const std::string& directoryPath, const std::string& filen
 				vertex.normal = { normal.x, normal.y, normal.z };
 				vertex.texcoord = { texcoord.x,texcoord.y };
 
+				// 右手系→左手系への変換(X軸を反転)
 				vertex.position.x *= -1.0f;
 				vertex.normal.x *= -1.0f;
 				modelData.vertices.push_back(vertex);
-
-				for (uint32_t materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
-					aiMaterial* material = scene->mMaterials[materialIndex];
-					if (material->GetTextureCount(aiTextureType_DIFFUSE) != 0) {
-						aiString textureFilePath;
-						material->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
-						modelData.material.textureFilePath = directoryPath + "/" + textureFilePath.C_Str();
-					}
-				}
 			}
 		}
 	}
 
-	std::ifstream file(directoryPath + "/" + filename);//ファイルを開く
-	assert(file.is_open());//とりあえず開けなかったら止める
-
-	while (std::getline(file, line)) {
-		std::string identifier;
-		std::istringstream s(line);
-		s >> identifier;//先頭の識別子を読む
-		//indentifierに応じた処理
-
-		if (identifier == "v") {
-			Vector4 position;
-			s >> position.x >> position.y >> position.z;
-			position.x *= -1.0f;
-			position.w = 1.0f;
-			positions.push_back(position);
+	// Materialを解析する(Meshのループの外で行う)
+	for (uint32_t materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
+		aiMaterial* material = scene->mMaterials[materialIndex];
+		if (material->GetTextureCount(aiTextureType_DIFFUSE) != 0) {
+			aiString textureFilePath;
+			material->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
+			modelData.material.textureFilePath = directoryPath + "/" + textureFilePath.C_Str();
 		}
-		else if (identifier == "vt") {
-			Vector2 texcoord;
-			s >> texcoord.x >> texcoord.y;
-			texcoord.y = 1.0f - texcoord.y;
-			texcoords.push_back(texcoord);
-		}
-		else if (identifier == "vn") {
-			Vector3 normal;
-			s >> normal.x >> normal.y >> normal.z;
-			normal.x *= -1.0f;
-			normals.push_back(normal);
-		}
-		else if (identifier == "f") {
-			VertexData triangle[3];
-			//面は三角形限定。その他は未対応
-			for (int32_t faceVertex = 0; faceVertex < 3; ++faceVertex) {
-				std::string vertexDefinition;
-				s >> vertexDefinition;
-				//頂点の要素へのIndexは「位置/UV/法線」で格納されているので、分解してIndexを取得する
-				std::istringstream v(vertexDefinition);
-				uint32_t elementIndices[3];
-				for (int32_t element = 0; element < 3; ++element) {
-					std::string index;
-					std::getline(v, index, '/');//区切りでインデックスを読んでいく
-					elementIndices[element] = std::stoi(index);
-				}
-				//要素へのIndexから、実際の要素の熱尾威を所得して、頂点を構築する
-				Vector4 position = positions[elementIndices[0] - 1];
-				Vector2 texcoord = texcoords[elementIndices[1] - 1];
-				Vector3 normal = normals[elementIndices[2] - 1];
-				VertexData vertex = { position,texcoord,normal };
-				modelData.vertices.push_back(vertex);
-
-				triangle[faceVertex] = { position,texcoord,normal };
-			}
-			modelData.vertices.push_back(triangle[2]);
-			modelData.vertices.push_back(triangle[1]);
-			modelData.vertices.push_back(triangle[0]);
-		}
-		else if (identifier == "mtllib") {
-			//materialTemplateLibraryファイルの名前を取得する
-			std::string materialFilename;
-			s >> materialFilename;
-			//基本的にobjファイルと同一階層にmtlは存在させるので、ディレクトリ名トファイル名を渡す
-			modelData.material = LoadMaterialTemplateFile(directoryPath, materialFilename);
-		}
-
-
 	}
+
 	return modelData;
 }
 
@@ -1261,7 +1227,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	}
 
 	//モデル読み込み
-	ModelData modelData = LoadObjFile("resources", "plane.obj");
+	ModelData modelData = LoadModelFile("./resources", "plane.gltf");
 	//頂点リソースを作る
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource =
 		CreateBufferResource(device, sizeof(VertexData) * modelData.vertices.size());
@@ -1281,7 +1247,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	const uint32_t descriptorSizeDSV = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
 
 	//terrain
-	ModelData modelData2 = LoadObjFile("resources", "terrain.obj");
+	ModelData modelData2 = LoadModelFile("resources", "terrain.obj");
 	Microsoft::WRL::ComPtr<ID3D12Resource>vertexResource2 = CreateBufferResource(device, sizeof(VertexData) * modelData2.vertices.size());
 	D3D12_VERTEX_BUFFER_VIEW vertexBufferView2{};
 	vertexBufferView2.BufferLocation = vertexResource2->GetGPUVirtualAddress();
@@ -1930,10 +1896,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			//transform.rotate.y += 0.03f;
 			Matrix4x4 worldMatrix = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
 			projectionMatrix = MakePerspectiveFovMatrix(0.45f, static_cast<float>(WinApp::kClientWidth) / WinApp::kClientHeight, 0.1f, 100.0f);
-			// 2. WVP行列の合成と定数バッファへの転送
+			// 2. WVP行列の合成と定数バッファへの転送			
 			Matrix4x4 worldViewProjectionMatrix = Multiply(worldMatrix, Multiply(viewMatrix, projectionMatrix));
-			wvpData->WVP = worldViewProjectionMatrix;
-			wvpData->World = worldMatrix;
+			wvpData->WVP = Multiply(modelData.rootNode.localMatrix, worldViewProjectionMatrix);
+			wvpData->World = Multiply(modelData.rootNode.localMatrix, worldMatrix);
 
 			// viewMatrix・projectionMatrixはモデルと共通のカメラを使う
 			Matrix4x4 worldMatrixSphere = MakeAffineMatrix(transformSphere.scale, transformSphere.rotate, transformSphere.translate);
