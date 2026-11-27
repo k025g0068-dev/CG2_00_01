@@ -166,6 +166,17 @@ struct CameraForGPU {
 	Vector3 worldPosition;
 };
 
+struct SpotLight{
+	Vector4 color;
+	Vector3 position;
+	float intensity;
+	Vector3 direction;
+	float distance;
+	float decay;
+	float cosAngle;
+	float padding[2];
+};
+
 bool IsCollision(const AABB& aabb, const Vector3& point) {
 	return (aabb.min.x <= point.x && point.x <= aabb.max.x) &&
 		(aabb.min.y <= point.y && point.y <= aabb.max.y) &&
@@ -957,7 +968,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
 	// 最初から要素数「2」の配列として正しく定義する
-	D3D12_ROOT_PARAMETER rootParameters[6] = {};
+	D3D12_ROOT_PARAMETER rootParameters[7] = {};
 
 	// 【0番】: マテリアル用 (Pixel Shader の b0 レジスタ)
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -985,6 +996,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 	rootParameters[5].Descriptor.ShaderRegister = 3;   
+
+	rootParameters[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+	rootParameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+	rootParameters[6].Descriptor.ShaderRegister = 4;
 
 	D3D12_STATIC_SAMPLER_DESC staticSamplers[1] = {};
 	staticSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
@@ -1662,6 +1677,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	accelerationField.area.min = { -1.0f,-1.0f,-1.0f };
 	accelerationField.area.max = { 1.0f,1.0f,1.0f };
 
+	// 後: バッファを作って Map し、そこに値を書く
+	Microsoft::WRL::ComPtr<ID3D12Resource> spotLightResource = CreateBufferResource(device, sizeof(SpotLight));
+	SpotLight* spotLightData = nullptr;
+	spotLightResource->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData));
+	spotLightData->color = { 1.0f,1.0f,1.0f,1.0f };
+	spotLightData->position = { 2.0f,1.25f,0.0f };
+	spotLightData->distance = 7.0f;
+	spotLightData->direction = Normalize({ -1.0f,-1.0f,0.0f });
+	spotLightData->intensity = 4.0f;
+	spotLightData->decay = 2.0f;
+	spotLightData->cosAngle = std::cos(std::numbers::pi_v<float> / 3.0f);
+
+
+	
+	
+
 	// windowの×ボタンが押されるまでループ
 	while (true) {
 		if (winApp->processMessage()) {
@@ -1784,6 +1815,23 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				ImGui::DragFloat3("position", &pointLightData->position.x, 0.05f);
 				ImGui::DragFloat("intensity", &pointLightData->intensity, 0.01f);
 				ImGui::ColorEdit4("color", &pointLightData->color.x, colorFlags);
+				ImGui::PopID();
+			}
+
+			if (ImGui::CollapsingHeader("Spot Light")) {
+				ImGui::PushID("spotLight");
+				static float spotAngle = std::numbers::pi_v<float> / 3.0f; 
+				ImGui::ColorEdit4("color", &spotLightData->color.x, colorFlags);
+				ImGui::DragFloat3("position", &spotLightData->position.x, 0.05f);
+				if (ImGui::DragFloat3("direction", &spotLightData->direction.x, 0.01f)) {					
+					spotLightData->direction = Normalize(spotLightData->direction);
+				}
+				ImGui::DragFloat("intensity", &spotLightData->intensity, 0.01f, 0.0f, 100.0f);
+				ImGui::DragFloat("distance", &spotLightData->distance, 0.05f, 0.1f, 100.0f);
+				ImGui::DragFloat("decay", &spotLightData->decay, 0.01f, 0.0f, 10.0f);				
+				if (ImGui::SliderAngle("angle", &spotAngle, 1.0f, 89.0f)) {
+					spotLightData->cosAngle = std::cos(spotAngle);
+				}
 				ImGui::PopID();
 			}
 
@@ -1989,6 +2037,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			commandList->SetPipelineState(graphicsPipelineState.Get());
 			commandList->SetGraphicsRootConstantBufferView(4, cameraResource->GetGPUVirtualAddress());
 			commandList->SetGraphicsRootConstantBufferView(5, pointLightResource->GetGPUVirtualAddress());
+			commandList->SetGraphicsRootConstantBufferView(6, spotLightResource->GetGPUVirtualAddress());
 
 			commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
 			commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

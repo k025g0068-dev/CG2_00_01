@@ -35,12 +35,25 @@ struct PointLight
     float intensity;
 };
 
+struct SpotLight
+{
+    float4 color;
+    float3 position;
+    float intensity;
+    float3 direction;
+    float distance;
+    float decay;
+    float cosAngle;
+};
+
 ConstantBuffer<Material> gMaterial : register(b0);
 ConstantBuffer<DirectionalLight> gDirectionalLight : register(b1);
 ConstantBuffer<Camera> gCamera : register(b2);
 ConstantBuffer<PointLight> gPointLight : register(b3);
+ConstantBuffer<SpotLight> gSpotLight : register(b4);
 Texture2D<float4> gTexture : register(t0);
 SamplerState gSampler : register(s0);
+
 
 float CalcSpecularPow(float3 lightDir, float3 N, float3 toEye)
 {
@@ -70,6 +83,22 @@ pixelShaderOutput main(VertexShaderOutput input)
 
     if (gMaterial.enableLighting != 0)
     {
+        //SpotLight        
+        float3 spotLightDirectionOnSurface = normalize(input.worldPosition - gSpotLight.position);
+        float cosAngle = dot(spotLightDirectionOnSurface, normalize(gSpotLight.direction));
+        float falloffFactor = saturate((cosAngle - gSpotLight.cosAngle) / (1.0f - gSpotLight.cosAngle));
+
+        float distanceToSpot = length(gSpotLight.position - input.worldPosition);
+        float attenuationFactor = pow(saturate(1.0f - distanceToSpot / gSpotLight.distance), gSpotLight.decay);
+
+        float3 spotLightColor = gSpotLight.color.rgb * gSpotLight.intensity * attenuationFactor * falloffFactor;
+
+        float cosTermSpot = pow(dot(N, -spotLightDirectionOnSurface) * 0.5f + 0.5f, 2.0f);
+        float specPowSpot = CalcSpecularPow(spotLightDirectionOnSurface, N, toEye);
+
+        float3 diffuseSpotLight = gMaterial.color.rgb * textureColor.rgb * spotLightColor * cosTermSpot;
+        float3 specularSpotLight = spotLightColor * specPowSpot;
+        
         // DirectionalLight
         float cosTerm = pow(dot(N, L) * 0.5f + 0.5f, 2.0f);
         float specPowDir = CalcSpecularPow(normalize(gDirectionalLight.direction), N, toEye);
@@ -91,7 +120,8 @@ pixelShaderOutput main(VertexShaderOutput input)
 
         // 全部足す
         output.color.rgb = diffuseDirectionalLight + specularDirectionalLight
-                         + diffusePointLight + specularPointLight;
+                 + diffusePointLight + specularPointLight
+                 + diffuseSpotLight + specularSpotLight;
     }
     else
     {
