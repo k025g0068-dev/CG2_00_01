@@ -48,6 +48,10 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg
 #pragma comment(lib,"dinput8.lib")
 #pragma comment(lib,"dxguid.lib")
 
+#include <assimp\Importer.hpp>
+#include <assimp\scene.h>
+#include <assimp\postprocess.h>
+
 enum BlendMode {
 	kBlendModeNone,//ブレンドなし
 	kBlendModeNomral,//通常ブレンドα
@@ -166,7 +170,7 @@ struct CameraForGPU {
 	Vector3 worldPosition;
 };
 
-struct SpotLight{
+struct SpotLight {
 	Vector4 color;
 	Vector3 position;
 	float intensity;
@@ -776,11 +780,53 @@ MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const st
 
 ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename)
 {
+
+
 	ModelData modelData;//構築するModelData
 	std::vector<Vector4> positions;//位置
 	std::vector<Vector3> normals;//法線
 	std::vector<Vector2> texcoords;//テクスチャ座標
 	std::string line;//ファイルから読んだ1行を格納するもの
+
+	Assimp::Importer importer;
+	std::string filePath = directoryPath + "/" + filename;
+	const aiScene* scene = importer.ReadFile(filePath.c_str(), aiProcess_FlipWindingOrder | aiProcess_FlipUVs);
+	assert(scene->HasMeshes());
+
+	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
+		aiMesh* mesh = scene->mMeshes[meshIndex];
+		assert(mesh->HasNormals());
+		assert(mesh->HasTextureCoords(0));
+
+		for (uint32_t faceIndex = 0; faceIndex < scene->mNumMeshes; ++faceIndex) {
+			aiFace& face = mesh->mFaces[faceIndex];
+			assert(face.mNumIndices == 3);
+
+			for (uint32_t element = 0; element < face.mNumIndices; ++element) {
+				uint32_t vertexIndex = face.mIndices[element];
+				aiVector3D& position = mesh->mVertices[vertexIndex];
+				aiVector3D& normal = mesh->mNormals[vertexIndex];
+				aiVector3D& texcoord = mesh->mTextureCoords[0][vertexIndex];
+				VertexData vertex;
+				vertex.position = { position.x,position.y,position.z,1.0f };
+				vertex.normal = { normal.x, normal.y, normal.z };
+				vertex.texcoord = { texcoord.x,texcoord.y };
+
+				vertex.position.x *= -1.0f;
+				vertex.normal.x *= -1.0f;
+				modelData.vertices.push_back(vertex);
+
+				for (uint32_t materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
+					aiMaterial* material = scene->mMaterials[materialIndex];
+					if (material->GetTextureCount(aiTextureType_DIFFUSE) != 0) {
+						aiString textureFilePath;
+						material->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
+						modelData.material.textureFilePath = directoryPath + "/" + textureFilePath.C_Str();
+					}
+				}
+			}
+		}
+	}
 
 	std::ifstream file(directoryPath + "/" + filename);//ファイルを開く
 	assert(file.is_open());//とりあえず開けなかったら止める
@@ -995,7 +1041,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	rootParameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	rootParameters[5].Descriptor.ShaderRegister = 3;   
+	rootParameters[5].Descriptor.ShaderRegister = 3;
 
 	rootParameters[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	rootParameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
@@ -1253,7 +1299,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc3{};
 	srvDesc3.Format = metadata3.format;
 	srvDesc3.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-	srvDesc3.ViewDimension= D3D12_SRV_DIMENSION_TEXTURE2D;
+	srvDesc3.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 	srvDesc3.Texture2D.MipLevels = UINT(metadata3.mipLevels);
 	device->CreateShaderResourceView(textureResource3.Get(), &srvDesc3,
 		GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 5));
@@ -1377,7 +1423,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	srvDesc2.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 	srvDesc2.Texture2D.MipLevels = UINT(metadata2.mipLevels);
 
-	
+
 
 	//particle描画
 	DirectX::ScratchImage mipImagesParticle = DirectXCommon::LoadTexture("resources/circle.png");
@@ -1690,8 +1736,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	spotLightData->cosAngle = std::cos(std::numbers::pi_v<float> / 3.0f);
 
 
-	
-	
+
+
 
 	// windowの×ボタンが押されるまでループ
 	while (true) {
@@ -1820,15 +1866,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			if (ImGui::CollapsingHeader("Spot Light")) {
 				ImGui::PushID("spotLight");
-				static float spotAngle = std::numbers::pi_v<float> / 3.0f; 
+				static float spotAngle = std::numbers::pi_v<float> / 3.0f;
 				ImGui::ColorEdit4("color", &spotLightData->color.x, colorFlags);
 				ImGui::DragFloat3("position", &spotLightData->position.x, 0.05f);
-				if (ImGui::DragFloat3("direction", &spotLightData->direction.x, 0.01f)) {					
+				if (ImGui::DragFloat3("direction", &spotLightData->direction.x, 0.01f)) {
 					spotLightData->direction = Normalize(spotLightData->direction);
 				}
 				ImGui::DragFloat("intensity", &spotLightData->intensity, 0.01f, 0.0f, 100.0f);
 				ImGui::DragFloat("distance", &spotLightData->distance, 0.05f, 0.1f, 100.0f);
-				ImGui::DragFloat("decay", &spotLightData->decay, 0.01f, 0.0f, 10.0f);				
+				ImGui::DragFloat("decay", &spotLightData->decay, 0.01f, 0.0f, 10.0f);
 				if (ImGui::SliderAngle("angle", &spotAngle, 1.0f, 89.0f)) {
 					spotLightData->cosAngle = std::cos(spotAngle);
 				}
@@ -2082,7 +2128,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			commandList->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPUParticle);
 			commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource->GetGPUVirtualAddress());
 
-			
+
 
 			if (numInstance > 0) {
 				commandList->DrawInstanced(UINT(modelData.vertices.size()), numInstance, 0, 0);
