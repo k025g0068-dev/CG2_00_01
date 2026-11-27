@@ -16,30 +16,24 @@
     <Filter Include="imgui">
       <UniqueIdentifier>{b4e9d5b5-2d59-4e7f-9ed1-81e8837a0f9e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ソース ファイル\application">
+      <UniqueIdentifier>{101b5923-8cca-42b6-b82b-e50c82198fbf}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\application\base">
+      <UniqueIdentifier>{f20b7f10-8017-4d68-a03f-4923e630ab82}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="engine">
+      <UniqueIdentifier>{4f4d2c1e-6b2c-4493-ab71-d135eb822e16}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="engine\debug">
+      <UniqueIdentifier>{705bec34-3b5b-44bf-99ff-1413a77c987d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="engine\io">
+      <UniqueIdentifier>{81063556-2bf1-4eb1-a7d6-c8dd815cbb09}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="application\main.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="engine\debug\DebugCamera.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="application\base\WinApp.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="application\base\DirectXCommon.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="application\base\Logger.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="application\base\StringUtility.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="application\base\D3DResourceLeakChecker.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="engine\io\Input.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -62,6 +56,27 @@
     </ClCompile>
     <ClCompile Include="externals\imgui\imgui_widgets.cpp">
       <Filter>imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="application\base\D3DResourceLeakChecker.cpp">
+      <Filter>ソース ファイル\application\base</Filter>
+    </ClCompile>
+    <ClCompile Include="application\base\DirectXCommon.cpp">
+      <Filter>ソース ファイル\application\base</Filter>
+    </ClCompile>
+    <ClCompile Include="application\base\Logger.cpp">
+      <Filter>ソース ファイル\application\base</Filter>
+    </ClCompile>
+    <ClCompile Include="application\base\StringUtility.cpp">
+      <Filter>ソース ファイル\application\base</Filter>
+    </ClCompile>
+    <ClCompile Include="application\base\WinApp.cpp">
+      <Filter>ソース ファイル\application\base</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\debug\DebugCamera.cpp">
+      <Filter>engine\debug</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\io\Input.cpp">
+      <Filter>engine\io</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -89,29 +104,29 @@
     <ClInclude Include="externals\imugi\imstb_truetype.h">
       <Filter>imgui</Filter>
     </ClInclude>
-    <ClInclude Include="engine\debug\DebugCamera.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="application\base\WinApp.h">
-      <Filter>ヘッダー ファイル</Filter>
+    <ClInclude Include="application\base\D3DResourceLeakChecker.h">
+      <Filter>ソース ファイル\application\base</Filter>
     </ClInclude>
     <ClInclude Include="application\base\DirectXCommon.h">
-      <Filter>ヘッダー ファイル</Filter>
+      <Filter>ソース ファイル\application\base</Filter>
     </ClInclude>
     <ClInclude Include="application\base\Logger.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="application\base\StringUtility.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="application\base\D3DResourceLeakChecker.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="engine\io\Input.h">
-      <Filter>ヘッダー ファイル</Filter>
+      <Filter>ソース ファイル\application\base</Filter>
     </ClInclude>
     <ClInclude Include="application\base\MyMath.h">
-      <Filter>ヘッダー ファイル</Filter>
+      <Filter>ソース ファイル\application\base</Filter>
+    </ClInclude>
+    <ClInclude Include="application\base\StringUtility.h">
+      <Filter>ソース ファイル\application\base</Filter>
+    </ClInclude>
+    <ClInclude Include="application\base\WinApp.h">
+      <Filter>ソース ファイル\application\base</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\debug\DebugCamera.h">
+      <Filter>engine\debug</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\io\Input.h">
+      <Filter>engine\io</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
