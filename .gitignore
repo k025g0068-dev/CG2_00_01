@@ -29,6 +29,7 @@ bld/
 #[Oo]bj/
 [Ll]og/
 [Ll]ogs/
+generated/
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/
@@ -365,4 +366,4 @@ DirectXGame/imgui.ini
 
 imgui.ini
 
-!resources/**/*.obj
+!resources/**/*.objgenerated/
