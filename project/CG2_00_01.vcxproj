@@ -80,7 +80,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <TreatWarningAsError>true</TreatWarningAsError>
-      <AdditionalIncludeDirectories>$(ProjectDir)application\base;$(ProjectDir)engine\debug;$(ProjectDir)engine\io;$(ProjectDir)engine\shaders;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir)externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)application\base;$(ProjectDir)engine\debug;$(ProjectDir)engine\io;$(ProjectDir)engine\shaders;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir)externals\assimp\include;$(ProjectDir)engine\2D;$(ProjectDir)engine\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -110,7 +110,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)application\base;$(ProjectDir)engine\debug;$(ProjectDir)engine\io;$(ProjectDir)engine\shaders;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir)externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)application\base;$(ProjectDir)engine\debug;$(ProjectDir)engine\io;$(ProjectDir)engine\shaders;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir)externals\assimp\include;$(ProjectDir)engine\2D;$(ProjectDir)engine\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -142,7 +142,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <Optimization>Disabled</Optimization>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>$(ProjectDir)application\base;$(ProjectDir)engine\debug;$(ProjectDir)engine\io;$(ProjectDir)engine\shaders;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir)externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)application\base;$(ProjectDir)engine\debug;$(ProjectDir)engine\io;$(ProjectDir)engine\shaders;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;$(ProjectDir)externals\assimp\include;$(ProjectDir)engine\2D;$(ProjectDir)engine\;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -161,9 +161,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="application\base\D3DResourceLeakChecker.cpp" />
-    <ClCompile Include="engine\debug\DebugCamera.cpp" />
     <ClCompile Include="application\base\DirectXCommon.cpp" />
-    <ClCompile Include="engine\io\Input.cpp" />
     <ClCompile Include="application\base\Logger.cpp" />
     <ClCompile Include="application\main.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
@@ -171,6 +169,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </ClCompile>
     <ClCompile Include="application\base\StringUtility.cpp" />
     <ClCompile Include="application\base\WinApp.cpp" />
+    <ClCompile Include="engine\debug\DebugCamera.cpp" />
+    <ClCompile Include="engine\io\Input.cpp" />
     <ClCompile Include="externals\imgui\imgui.cpp" />
     <ClCompile Include="externals\imgui\imgui_demo.cpp" />
     <ClCompile Include="externals\imgui\imgui_draw.cpp" />
@@ -178,6 +178,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="externals\imgui\imgui_impl_win32.cpp" />
     <ClCompile Include="externals\imgui\imgui_tables.cpp" />
     <ClCompile Include="externals\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="engine\2D\SpriteCommon.cpp" />
+    <ClCompile Include="engine\2D\Sprite.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="resources\shaders\Object3d.PS.hlsl">
@@ -196,8 +198,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClInclude Include="application\base\D3DResourceLeakChecker.h" />
     <ClInclude Include="application\base\MyMath.h" />
-    <ClInclude Include="engine\debug\DebugCamera.h" />
     <ClInclude Include="application\base\DirectXCommon.h" />
+    <ClInclude Include="engine\debug\DebugCamera.h" />
     <ClInclude Include="engine\io\Input.h" />
     <ClInclude Include="externals\imugi\imconfig.h" />
     <ClInclude Include="externals\imugi\imgui.h" />
@@ -210,6 +212,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="application\base\Logger.h" />
     <ClInclude Include="application\base\StringUtility.h" />
     <ClInclude Include="application\base\WinApp.h" />
+    <ClInclude Include="engine\2D\SpriteCommon.h" />
+    <ClInclude Include="engine\2D\Sprite.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imugi\LICENSE.txt" />

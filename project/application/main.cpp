@@ -8,6 +8,8 @@
 #include "Logger.h"
 #include "StringUtility.h"
 #include "D3DResourceLeakChecker.h"
+#include "SpriteCommon.h"
+#include "Sprite.h"
 
 #include <windows.h>
 #include <cstdint>
@@ -946,7 +948,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 
-
 	MSG msg{};
 	//ログのディレクトリに関する操作を行うライブラリ
 	std::filesystem::create_directory("logs");
@@ -954,6 +955,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	DirectXCommon* dxCommon = nullptr;
 	dxCommon = new DirectXCommon();
 	dxCommon->Initialize(winApp);
+
+	//Sprite
+	SpriteCommon* spriteCommon = nullptr;
+	spriteCommon = new SpriteCommon();
+	spriteCommon->Initialize(dxCommon);
+
+	Sprite* sprite = nullptr;
+	sprite = new Sprite();
+	sprite->Initialize();
 
 	// DirectXCommonが持つオブジェクトへのアクセス用（所有はしない）
 	ID3D12Device* device = dxCommon->GetDevice();
@@ -2043,8 +2053,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 			// --- ここに毎フレームの描画処理を記述する ---
-
 			dxCommon->PreDraw();
+
+			spriteCommon->CommonDrawSetting();			
+
 			commandList->SetGraphicsRootSignature(rootSignature.Get());
 			commandList->SetPipelineState(graphicsPipelineState.Get());
 			commandList->SetGraphicsRootConstantBufferView(4, cameraResource->GetGPUVirtualAddress());
@@ -2127,7 +2139,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	winApp = nullptr;
 	delete input;
 	input = nullptr;
-
+	delete sprite;
+	sprite = nullptr;
+	delete spriteCommon;
+	spriteCommon = nullptr;
 
 	return 0;
 }

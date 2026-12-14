@@ -22,14 +22,8 @@
     <Filter Include="ソース ファイル\application\base">
       <UniqueIdentifier>{f20b7f10-8017-4d68-a03f-4923e630ab82}</UniqueIdentifier>
     </Filter>
-    <Filter Include="engine">
-      <UniqueIdentifier>{4f4d2c1e-6b2c-4493-ab71-d135eb822e16}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="engine\debug">
-      <UniqueIdentifier>{705bec34-3b5b-44bf-99ff-1413a77c987d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="engine\io">
-      <UniqueIdentifier>{81063556-2bf1-4eb1-a7d6-c8dd815cbb09}</UniqueIdentifier>
+    <Filter Include="ソース ファイル\engine">
+      <UniqueIdentifier>{dd5da1e1-0967-402a-8945-1b4999ab9cfe}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -73,10 +67,16 @@
       <Filter>ソース ファイル\application\base</Filter>
     </ClCompile>
     <ClCompile Include="engine\debug\DebugCamera.cpp">
-      <Filter>engine\debug</Filter>
+      <Filter>ソース ファイル\engine</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\2D\SpriteCommon.cpp">
+      <Filter>ソース ファイル\engine</Filter>
     </ClCompile>
     <ClCompile Include="engine\io\Input.cpp">
-      <Filter>engine\io</Filter>
+      <Filter>ソース ファイル\engine</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\2D\Sprite.cpp">
+      <Filter>ソース ファイル\engine</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -123,10 +123,16 @@
       <Filter>ソース ファイル\application\base</Filter>
     </ClInclude>
     <ClInclude Include="engine\debug\DebugCamera.h">
-      <Filter>engine\debug</Filter>
+      <Filter>ソース ファイル\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\2D\SpriteCommon.h">
+      <Filter>ソース ファイル\engine</Filter>
     </ClInclude>
     <ClInclude Include="engine\io\Input.h">
-      <Filter>engine\io</Filter>
+      <Filter>ソース ファイル\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\2D\Sprite.h">
+      <Filter>ソース ファイル\engine</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
