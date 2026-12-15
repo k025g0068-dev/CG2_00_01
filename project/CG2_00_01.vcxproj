@@ -181,6 +181,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="engine\2D\SpriteCommon.cpp" />
     <ClCompile Include="engine\2D\Sprite.cpp" />
     <ClCompile Include="MyMath.cpp" />
+    <ClCompile Include="engine\2D\TextureManager.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="resources\shaders\Object3d.PS.hlsl">
@@ -215,6 +216,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="application\base\WinApp.h" />
     <ClInclude Include="engine\2D\SpriteCommon.h" />
     <ClInclude Include="engine\2D\Sprite.h" />
+    <ClInclude Include="engine\2D\TextureManager.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imugi\LICENSE.txt" />

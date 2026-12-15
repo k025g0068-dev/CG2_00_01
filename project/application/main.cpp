@@ -10,6 +10,7 @@
 #include "D3DResourceLeakChecker.h"
 #include "SpriteCommon.h"
 #include "Sprite.h"
+#include "TextureManager.h"
 
 #include <windows.h>
 #include <cstdint>
@@ -509,36 +510,6 @@ DirectX::ScratchImage LoadTexture(const std::string& filePath)
 	return mipImages;
 }
 
-Microsoft::WRL::ComPtr<ID3D12Resource> CreateTextureResource(ID3D12Device* device, const DirectX::TexMetadata& metadata)
-{
-	D3D12_RESOURCE_DESC resourceDesc{};
-	resourceDesc.Width = UINT(metadata.width);
-	resourceDesc.Height = UINT(metadata.height);
-	resourceDesc.MipLevels = UINT16(metadata.mipLevels);
-	resourceDesc.DepthOrArraySize = UINT16(metadata.arraySize);
-	resourceDesc.Format = metadata.format;
-	resourceDesc.SampleDesc.Count = 1;
-	resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION(metadata.dimension);
-
-	D3D12_HEAP_PROPERTIES heapProperties{};
-	heapProperties.Type = D3D12_HEAP_TYPE_CUSTOM;
-	heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_WRITE_BACK;
-	heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_L0;
-
-	Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-
-	HRESULT hr = device->CreateCommittedResource(
-		&heapProperties,
-		D3D12_HEAP_FLAG_NONE,
-		&resourceDesc,
-		D3D12_RESOURCE_STATE_GENERIC_READ,
-		nullptr,
-		IID_PPV_ARGS(resource.GetAddressOf()));
-
-	assert(SUCCEEDED(hr));
-
-	return resource;
-}
 
 void UploadTextureData(ID3D12Resource* texture, const DirectX::ScratchImage& mipImages) {
 	const DirectX::TexMetadata& metadata = mipImages.GetMetadata();
@@ -755,7 +726,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	input->Initialize(winApp);
 	input->Update();
 
-
+	
 
 	MSG msg{};
 	//ログのディレクトリに関する操作を行うライブラリ
@@ -764,6 +735,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	DirectXCommon* dxCommon = nullptr;
 	dxCommon = new DirectXCommon();
 	dxCommon->Initialize(winApp);
+
+	TextureManager::GetInstance()->Initialize(dxCommon);
 
 	//Sprite
 	SpriteCommon* spriteCommon = nullptr;
@@ -1082,7 +1055,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	DirectX::ScratchImage mipImages3 = DirectXCommon::LoadTexture(modelData2.material.textureFilePath);
 	const DirectX::TexMetadata& metadata3 = mipImages3.GetMetadata();
-	Microsoft::WRL::ComPtr<ID3D12Resource> textureResource3 = CreateTextureResource(device, metadata3);
+	Microsoft::WRL::ComPtr<ID3D12Resource> textureResource3 = dxCommon->CreateTextureResource(metadata3);
 	dxCommon->UploadTextureData(textureResource3, mipImages3);
 
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc3{};
@@ -1181,13 +1154,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	DirectX::ScratchImage mipImages = DirectXCommon::LoadTexture("resources/uvChecker.png");
 	const DirectX::TexMetadata& metadata = mipImages.GetMetadata();
-	Microsoft::WRL::ComPtr<ID3D12Resource> textureResource = CreateTextureResource(device, metadata);
+	Microsoft::WRL::ComPtr<ID3D12Resource> textureResource = dxCommon->CreateTextureResource(metadata);
 	dxCommon->UploadTextureData(textureResource, mipImages);
 
 	// 1256行目の直前
 	DirectX::ScratchImage mipImages2 = DirectXCommon::LoadTexture(modelData.material.textureFilePath);
 	const DirectX::TexMetadata& metadata2 = mipImages2.GetMetadata();
-	Microsoft::WRL::ComPtr<ID3D12Resource> textureResource2 = CreateTextureResource(device, metadata2);
+	Microsoft::WRL::ComPtr<ID3D12Resource> textureResource2 = dxCommon->CreateTextureResource(metadata2);
 	dxCommon->UploadTextureData(textureResource2, mipImages2);
 
 	SoundData soundData1 = SoundLoadWave("sounds/Alarm01.wav");
@@ -1217,7 +1190,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	//particle描画
 	DirectX::ScratchImage mipImagesParticle = DirectXCommon::LoadTexture("resources/circle.png");
 	const DirectX::TexMetadata& metadataParticle = mipImagesParticle.GetMetadata();
-	Microsoft::WRL::ComPtr<ID3D12Resource> textureResourceParticle = CreateTextureResource(device, metadataParticle);
+	Microsoft::WRL::ComPtr<ID3D12Resource> textureResourceParticle = dxCommon->CreateTextureResource(metadataParticle);
 	dxCommon->UploadTextureData(textureResourceParticle, mipImagesParticle);
 
 	D3D12_SHADER_RESOURCE_VIEW_DESC srvDescParticle{};
@@ -1873,6 +1846,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 #endif
 
 	winApp->Finalize();
+
+	TextureManager::GetInstance()->Finalize();
 
 	delete dxCommon;
 	dxCommon = nullptr;

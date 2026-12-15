@@ -87,6 +87,11 @@ public:
 
 	/// テクスチャファイルの読み込み
 	static DirectX::ScratchImage LoadTexture(const std::string& filePath);
+
+	static const uint32_t kMaxSRVCount;
+
+	// テクスチャリソースの作成
+	Microsoft::WRL::ComPtr<ID3D12Resource> CreateTextureResource(const DirectX::TexMetadata& metadata);
 private:
 	// デバイスの生成
 	void InitializeDevice();

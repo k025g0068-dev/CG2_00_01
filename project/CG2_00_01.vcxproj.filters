@@ -81,6 +81,9 @@
     <ClCompile Include="MyMath.cpp">
       <Filter>ソース ファイル\application\base</Filter>
     </ClCompile>
+    <ClCompile Include="engine\2D\TextureManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="externals\imugi\imconfig.h">
@@ -136,6 +139,9 @@
     </ClInclude>
     <ClInclude Include="engine\2D\Sprite.h">
       <Filter>ソース ファイル\engine</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\2D\TextureManager.h">
+      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
