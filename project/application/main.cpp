@@ -770,9 +770,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	spriteCommon = new SpriteCommon();
 	spriteCommon->Initialize(dxCommon);
 
-	Sprite* sprite = nullptr;
-	sprite = new Sprite();
-	sprite->Initialize(spriteCommon);
+	// Sprite(複数)
+	std::vector<Sprite*> sprites;
+	for (uint32_t i = 0; i < 5; ++i) {
+		Sprite* sprite = new Sprite();
+		sprite->Initialize(spriteCommon);
+		// 重ならないように、位置とサイズを変えておく
+		sprite->SetPosition({ 100.0f * float(i), 50.0f * float(i) });
+		sprite->SetSize({ 100.0f, 100.0f });
+		sprites.push_back(sprite);
+	}
 
 	// DirectXCommonが持つオブジェクトへのアクセス用（所有はしない）
 	ID3D12Device* device = dxCommon->GetDevice();
@@ -846,7 +853,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	descriptionRootSignature.pParameters = rootParameters;
 	descriptionRootSignature.NumParameters = _countof(rootParameters); // これで「2」が正しく渡る
-	
+
 	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource = CreateBufferResource(device, sizeof(TransformationMatrix));
 
 	TransformationMatrix* wvpData = nullptr;
@@ -1319,10 +1326,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	ParticleForrGPU* transformationMatrixDataSprite = nullptr;
 	transformationMatrixResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixDataSprite));
 	transformationMatrixDataSprite->WVP = MakeIdentity4x4();
-	transformationMatrixDataSprite->world = MakeIdentity4x4();	
-	
+	transformationMatrixDataSprite->world = MakeIdentity4x4();
 
-	
+
+
 
 	bool useBillboard = true;
 	int cameraViewMode = 1;
@@ -1347,7 +1354,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	materialDataParticle->enableLighting = false;
 	materialDataParticle->uvTransform = MakeIdentity4x4();
 
-	
+
 
 	Microsoft::WRL::ComPtr<ID3D12Resource>  indexResourceSprite = CreateBufferResource(device, sizeof(uint32_t) * 6);
 	D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
@@ -1441,7 +1448,34 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		}
 		else {
 			input->Update();
-			sprite->Update();
+
+			for (Sprite* sprite : sprites) {
+				// 現在の座標を変数で受ける
+				Vector2 position = sprite->GetPosition();
+				// 座標を変更する
+				position.x += 0.1f;
+				position.y += 0.1f;
+				// 変更を反映する
+				sprite->SetPosition(position);
+
+				float rotation = sprite->GetRotation();
+				rotation += 0.01f;
+				sprite->SetRotation(rotation);
+
+				Vector4 color = sprite->GetColor();
+				color.x += 0.01f;
+				if (color.x > 1.0f) {
+					color.x -= 1.0f;
+				}
+				sprite->SetColor(color);
+
+				Vector2 size = sprite->GetSize();
+				size.x += 0.1f;
+				size.y += 0.1f;
+				sprite->SetSize(size);
+
+				sprite->Update();
+			}
 
 
 			if (input->PushKey(DIK_0)) {
@@ -1541,7 +1575,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 
 			if (ImGui::CollapsingHeader("Sprite", ImGuiTreeNodeFlags_DefaultOpen)) {
-				ImGui::PushID("sprite");			
+				ImGui::PushID("sprite");
 				ImGui::SeparatorText("UV Transform");
 				ImGui::DragFloat2("UVTranslate", &uvTransformSprite.translate.x, 0.01f, -10.0f, 10.0f);
 				ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
@@ -1613,7 +1647,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				cameraData->worldPosition = cameraTransform.translate;
 			}
 
-			
+
 
 			//transform.rotate.y += 0.03f;
 			Matrix4x4 worldMatrix = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
@@ -1637,7 +1671,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			Matrix4x4 uvTransformMatrix = MakeScaleMatrix(uvTransformSprite.scale);
 			uvTransformMatrix = Multiply(uvTransformMatrix, MakeRotateZMatrix(uvTransformSprite.rotate.z));
-			uvTransformMatrix = Multiply(uvTransformMatrix, MakeTranslationMatrix(uvTransformSprite.translate));			
+			uvTransformMatrix = Multiply(uvTransformMatrix, MakeTranslationMatrix(uvTransformSprite.translate));
 			cameraData->worldPosition = debugCamera.translation_;
 
 			if (input->PushKey(DIK_SPACE)) {
@@ -1766,8 +1800,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			// --- ここに毎フレームの描画処理を記述する ---
 			dxCommon->PreDraw();
 
-			
-			
+
+
 
 			commandList->SetGraphicsRootSignature(rootSignature.Get());
 			commandList->SetPipelineState(graphicsPipelineState.Get());
@@ -1780,7 +1814,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 
-			commandList->SetGraphicsRootConstantBufferView(0, materialResource->GetGPUVirtualAddress());			
+			commandList->SetGraphicsRootConstantBufferView(0, materialResource->GetGPUVirtualAddress());
 			commandList->SetGraphicsRootConstantBufferView(1, wvpResource->GetGPUVirtualAddress());
 			commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource->GetGPUVirtualAddress());
 			commandList->IASetIndexBuffer(&indexBufferViewSprite);
@@ -1791,7 +1825,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			commandList->SetGraphicsRootConstantBufferView(1, wvpResourceSphere->GetGPUVirtualAddress());
 			commandList->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU);
 			commandList->IASetVertexBuffers(0, 1, &vertexBufferViewSphere);
-			commandList->DrawInstanced(vertexCount, 1, 0, 0);			
+			commandList->DrawInstanced(vertexCount, 1, 0, 0);
 
 			//terrain
 			commandList->SetGraphicsRootConstantBufferView(0, materialResource2->GetGPUVirtualAddress());
@@ -1819,7 +1853,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 			spriteCommon->CommonDrawSetting();
-			sprite->Draw();
+			for (Sprite* sprite : sprites) {
+				sprite->Draw();
+			}
+		
 
 
 #ifdef USE_IMGUI
@@ -1845,8 +1882,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	winApp = nullptr;
 	delete input;
 	input = nullptr;
-	delete sprite;
-	sprite = nullptr;
+	for (Sprite* sprite : sprites) {
+		delete sprite;
+	}
+	sprites.clear();
 	delete spriteCommon;
 	spriteCommon = nullptr;
 

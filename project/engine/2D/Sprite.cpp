@@ -12,35 +12,47 @@ void Sprite::Initialize(SpriteCommon* spriteCommon) {
 }
 
 void Sprite::Update() {
-	// 頂点リソースにデータを書き込む(4点分)
-	vertexData[0].position = { 0.0f, 360.0f, 0.0f, 1.0f };
+	// 頂点リソースにデータを書き込む
+	// 左下
+	vertexData[0].position = { 0.0f, 1.0f, 0.0f, 1.0f };
 	vertexData[0].texcoord = { 0.0f, 1.0f };
+	vertexData[0].normal = { 0.0f, 0.0f, -1.0f };
+	// 左上
 	vertexData[1].position = { 0.0f, 0.0f, 0.0f, 1.0f };
 	vertexData[1].texcoord = { 0.0f, 0.0f };
-	vertexData[2].position = { 640.0f, 360.0f, 0.0f, 1.0f };
+	vertexData[1].normal = { 0.0f, 0.0f, -1.0f };
+	// 右下
+	vertexData[2].position = { 1.0f, 1.0f, 0.0f, 1.0f };
 	vertexData[2].texcoord = { 1.0f, 1.0f };
-	vertexData[3].position = { 640.0f, 0.0f, 0.0f, 1.0f };
+	vertexData[2].normal = { 0.0f, 0.0f, -1.0f };
+	// 右上
+	vertexData[3].position = { 1.0f, 0.0f, 0.0f, 1.0f };
 	vertexData[3].texcoord = { 1.0f, 0.0f };
+	vertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
 	// インデックスリソースにデータを書き込む(6個分)
 	indexData[0] = 0; indexData[1] = 1; indexData[2] = 2;
 	indexData[3] = 1; indexData[4] = 3; indexData[5] = 2;
 
-	//Transform情報を作る
-	Transform transform{ { 1.0f,1.0f,1.0f },{ 0.0f,0.0f,0.0f },{ 0.0f,0.0f,0.0f } };
+	// Transform情報を作る(position と rotation を使う)
+	Transform transform{
+	{ size.x, size.y, 1.0f },
+	{ 0.0f, 0.0f, rotation },
+	{ position.x, position.y, 0.0f }
+	};
 
-	//TransformからWorldMatrixを作る
-	Matrix4x4 worldMatrixSprite = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+	// TransformからWorldMatrixを作る
+	Matrix4x4 worldMatrix = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
 
-	//ViewMatrixを作って単位行列を代入
-	Matrix4x4 viewMatrixSprite = MakeIdentity4x4();
+	// ViewMatrixを作って単位行列を代入
+	Matrix4x4 viewMatrix = MakeIdentity4x4();
 
-	//ProjectMatrixを作って平行投影行列を書き込む
-	Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(WinApp::kClientWidth), float(WinApp::kClientHeight), 0.0f, 100.0f);
+	// ProjectionMatrixを作って平行投影行列を書き込む
+	Matrix4x4 projectionMatrix = MakeOrthographicMatrix(
+		0.0f, 0.0f, float(WinApp::kClientWidth), float(WinApp::kClientHeight), 0.0f, 100.0f);
 
-	Matrix4x4 worldViewProjectionMatrixSprite = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
-	transformationMatrixData->WVP = worldViewProjectionMatrixSprite;
-	transformationMatrixData->World = worldMatrixSprite;
+	transformationMatrixData->WVP = Multiply(worldMatrix, Multiply(viewMatrix, projectionMatrix));
+	transformationMatrixData->World = worldMatrix;
 }
 
 void Sprite::Draw() {
@@ -119,7 +131,7 @@ void Sprite::CreateMaterialData() {
 	materialData->enableLighting = false;
 	materialData->uvTransform = MakeIdentity4x4();
 
-	
+
 
 }
 
@@ -128,10 +140,10 @@ void Sprite::CreateTransformationData() {
 
 	//座標変換行列リソースを作る
 	transformationMatrixResource = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
-	
+
 	// 座標変換行列リソースにデータを書き込むためのアドレスを取得してtransformationMatrixDataに割り当てる
 	transformationMatrixResource->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData));
-	
+
 	//単位行列を書き込んでおく
 	transformationMatrixData->WVP = MakeIdentity4x4();
 	transformationMatrixData->World = MakeIdentity4x4();
