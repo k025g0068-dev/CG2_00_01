@@ -70,31 +70,12 @@ enum SpecularType {
 	kCountOfSpecularType,
 };
 
-struct VertexData {
-	Vector4 position;
-	Vector2 texcoord;
-	Vector3 normal;
-};
-
-struct Material {
-	Vector4 color;
-	int32_t enableLighting;
-	int32_t specularType;//0:Phong 1:BlinnPhong
-	float shininess;//光沢度
-	float padding;
-	Matrix4x4 uvTransform;
-};
 struct ParticleForrGPU {
 	Matrix4x4 WVP;
 	Matrix4x4 world;
 	Vector4 color;
 };
 
-struct TransformationMatrix {
-	Matrix4x4 WVP;
-	Matrix4x4 World;
-	Matrix4x4 WorldInverseTranspose;
-};
 
 struct DirectionalLight {
 	Vector4 color;
@@ -204,157 +185,6 @@ Matrix4x4 Transpose(const Matrix4x4& m) {
 	return r;
 }
 
-Matrix4x4 MakeIdentity4x4() {
-	Matrix4x4 result;
-	result.m[0][0] = 1.0f; result.m[0][1] = 0.0f; result.m[0][2] = 0.0f; result.m[0][3] = 0.0f;
-	result.m[1][0] = 0.0f; result.m[1][1] = 1.0f; result.m[1][2] = 0.0f; result.m[1][3] = 0.0f;
-	result.m[2][0] = 0.0f; result.m[2][1] = 0.0f; result.m[2][2] = 1.0f; result.m[2][3] = 0.0f;
-	result.m[3][0] = 0.0f; result.m[3][1] = 0.0f; result.m[3][2] = 0.0f; result.m[3][3] = 1.0f;
-	return result;
-}
-
-// 行列の掛け算 (A × B)
-Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2) {
-	Matrix4x4 result{};
-	for (int row = 0; row < 4; ++row) {
-		for (int col = 0; col < 4; ++col) {
-			result.m[row][col] =
-				m1.m[row][0] * m2.m[0][col] +
-				m1.m[row][1] * m2.m[1][col] +
-				m1.m[row][2] * m2.m[2][col] +
-				m1.m[row][3] * m2.m[3][col];
-		}
-	}
-	return result;
-}
-
-Matrix4x4 MakeTranslationMatrix(const Vector3& translate) {
-	Matrix4x4 matrix = {};
-	matrix.m[0][0] = 1.0f;
-	matrix.m[1][1] = 1.0f;
-	matrix.m[2][2] = 1.0f;
-	matrix.m[3][3] = 1.0f;
-	matrix.m[3][0] = translate.x;
-	matrix.m[3][1] = translate.y;
-	matrix.m[3][2] = translate.z;
-	return matrix;
-}
-
-Matrix4x4 MakeScaleMatrix(const Vector3& scale) {
-	Matrix4x4 matrix = {};
-	matrix.m[0][0] = scale.x;
-	matrix.m[1][1] = scale.y;
-	matrix.m[2][2] = scale.z;
-	matrix.m[3][3] = 1.0f;
-	return matrix;
-}
-
-Matrix4x4 MakeRotateXMatrix(float radian) {
-	Matrix4x4 matrix = {};
-	float c = cosf(radian);
-	float s = sinf(radian);
-	matrix.m[0][0] = 1.0f;
-	matrix.m[0][1] = 0.0f;
-	matrix.m[0][2] = 0.0f;
-	matrix.m[1][0] = 0.0f;
-	matrix.m[1][1] = c;
-	matrix.m[1][2] = s;
-	matrix.m[2][0] = 0.0f;
-	matrix.m[2][1] = -s;
-	matrix.m[2][2] = c;
-	matrix.m[3][0] = 0.0f;
-	matrix.m[3][1] = 0.0f;
-	matrix.m[3][2] = 0.0f;
-	matrix.m[3][3] = 1.0f;
-
-	return matrix;
-}
-
-Matrix4x4 MakeRotateYMatrix(float radian) {
-	Matrix4x4 matrix = {};
-	float c = cosf(radian);
-	float s = sinf(radian);
-	matrix.m[0][0] = c;
-	matrix.m[0][1] = 0.0f;
-	matrix.m[0][2] = -s;
-	matrix.m[1][0] = 0.0f;
-	matrix.m[1][1] = 1.0f;
-	matrix.m[1][2] = 0.0f;
-	matrix.m[2][0] = s;
-	matrix.m[2][1] = 0.0f;
-	matrix.m[2][2] = c;
-	matrix.m[3][0] = 0.0f;
-	matrix.m[3][1] = 0.0f;
-	matrix.m[3][2] = 0.0f;
-	matrix.m[3][3] = 1.0f;
-	return matrix;
-}
-
-Matrix4x4 MakeRotateZMatrix(float radian) {
-	Matrix4x4 matrix = {};
-	float c = cosf(radian);
-	float s = sinf(radian);
-	matrix.m[0][0] = c;
-	matrix.m[0][1] = -s;
-	matrix.m[0][2] = 0.0f;
-	matrix.m[1][0] = s;
-	matrix.m[1][1] = c;
-	matrix.m[1][2] = 0.0f;
-	matrix.m[2][0] = 0.0f;
-	matrix.m[2][1] = 0.0f;
-	matrix.m[2][2] = 1.0f;
-	matrix.m[3][0] = 0.0f;
-	matrix.m[3][1] = 0.0f;
-	matrix.m[3][2] = 0.0f;
-	matrix.m[3][3] = 1.0f;
-	return matrix;
-}
-
-// アフィン変換行列の作成 (S × R × T)
-Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& translate) {
-	//// 1. スケーリング行列 (S)
-	//Matrix4x4 matScale = MakeIdentity4x4();
-	//matScale.m[0][0] = scale.x;
-	//matScale.m[1][1] = scale.y;
-	//matScale.m[2][2] = scale.z;
-
-	//// 2. 回転行列 (R) - X, Y, Z軸の回転を合成 (XYZの順)
-	//float sx = std::sin(rotate.x), cx = std::cos(rotate.x);
-	//float sy = std::sin(rotate.y), cy = std::cos(rotate.y);
-	//float sz = std::sin(rotate.z), cz = std::cos(rotate.z);
-
-	//Matrix4x4 matRotX = MakeIdentity4x4();
-	//matRotX.m[1][1] = cx;  matRotX.m[1][2] = sx;
-	//matRotX.m[2][1] = -sx; matRotX.m[2][2] = cx;
-
-	//Matrix4x4 matRotY = MakeIdentity4x4();
-	//matRotY.m[0][0] = cy; matRotY.m[0][2] = -sy;
-	//matRotY.m[2][0] = sy; matRotY.m[2][2] = cy;
-
-	//Matrix4x4 matRotZ = MakeIdentity4x4();
-	//matRotZ.m[0][0] = cz;  matRotZ.m[0][1] = sz;
-	//matRotZ.m[1][0] = -sz; matRotZ.m[1][1] = cz;
-
-	//// 回転を合成 (R = X × Y × Z)
-	//Matrix4x4 matRot = Multiply(Multiply(matRotX, matRotY), matRotZ);
-
-	//// 3. 平行移動行列 (T)
-	//Matrix4x4 matTranslate = MakeIdentity4x4();
-	//matTranslate.m[3][0] = translate.x;
-	//matTranslate.m[3][1] = translate.y;
-	//matTranslate.m[3][2] = translate.z;
-
-	//// 4. 全部を合成 (世界変換行列 = S × R × T)
-	//// ※DirectXの行ベクトル方式(Row-Major)に合わせた掛け算順序です
-	//Matrix4x4 matScaleRot = Multiply(matScale, matRot);
-	//Matrix4x4 result = Multiply(matScaleRot, matTranslate);
-
-	//return result;
-
-	Matrix4x4 rotMad = Multiply(Multiply(MakeRotateXMatrix(rotate.x), MakeRotateYMatrix(rotate.y)), MakeRotateZMatrix(rotate.z));
-	return Multiply(Multiply(MakeScaleMatrix(scale), rotMad), MakeTranslationMatrix(translate));
-}
-
 Matrix4x4 MakePerspectiveFovMatrix(float fovY, float aspect, float nearClip, float farClip) {
 	// ゼロ除算の防止
 	assert(aspect != 0.0f);
@@ -376,27 +206,6 @@ Matrix4x4 MakePerspectiveFovMatrix(float fovY, float aspect, float nearClip, flo
 	return result;
 }
 
-Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float bottom, float nearClip, float farClip) {
-	// ゼロ除算の防止
-	assert(right != left);
-	assert(top != bottom);
-	assert(farClip != nearClip);
-
-	Matrix4x4 result = {};
-
-	// スケーリング成分
-	result.m[0][0] = 2.0f / (right - left);
-	result.m[1][1] = 2.0f / (top - bottom);
-	result.m[2][2] = 1.0f / (farClip - nearClip); // ★左手系・深度0〜1用
-
-	// 平行移動成分（4行目: main.cppの行列の掛け算順序に準拠）
-	result.m[3][0] = (left + right) / (left - right);
-	result.m[3][1] = (top + bottom) / (bottom - top);
-	result.m[3][2] = nearClip / (nearClip - farClip); // ★左手系・深度0〜1用
-	result.m[3][3] = 1.0f;
-
-	return result;
-}
 
 Matrix4x4 Inverse(const Matrix4x4& mat) {
 	Matrix4x4 result = {};
@@ -963,7 +772,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	Sprite* sprite = nullptr;
 	sprite = new Sprite();
-	sprite->Initialize();
+	sprite->Initialize(spriteCommon);
 
 	// DirectXCommonが持つオブジェクトへのアクセス用（所有はしない）
 	ID3D12Device* device = dxCommon->GetDevice();
@@ -1037,11 +846,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	descriptionRootSignature.pParameters = rootParameters;
 	descriptionRootSignature.NumParameters = _countof(rootParameters); // これで「2」が正しく渡る
-
-
-
-
-	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource = CreateBufferResource(device, sizeof(ParticleForrGPU));
+	
+	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource = CreateBufferResource(device, sizeof(TransformationMatrix));
 
 	TransformationMatrix* wvpData = nullptr;
 	wvpResource->Map(0, nullptr, reinterpret_cast<void**>(&wvpData));
@@ -1513,92 +1319,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	ParticleForrGPU* transformationMatrixDataSprite = nullptr;
 	transformationMatrixResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixDataSprite));
 	transformationMatrixDataSprite->WVP = MakeIdentity4x4();
-	transformationMatrixDataSprite->world = MakeIdentity4x4();
-	Transform transformSprite{ { 1.0f,1.0f,1.0f },{ 0.0f,0.0f,0.0f },{ 0.0f,0.0f,0.0f } };
+	transformationMatrixDataSprite->world = MakeIdentity4x4();	
+	
 
-	//uint32_t lonIndex = 0;
-	//uint32_t latIndex = 0;
-
-	//float u = float(lonIndex) / float(kSubdivision);
-	//float v = 1.0f - float(latIndex) / float(kSubdivision);
-
-	//const float kLonEvery = float(M_PI) * 2.0f / float(kSubdivision);
-	//const float kLatEvery = float(M_PI) / float(kSubdivision);
-	//for (latIndex = 0; latIndex < kSubdivision; ++latIndex) {
-	//	float lat = -float(M_PI) / 2.0f + kLatEvery * latIndex;
-	//	for (lonIndex = 0; lonIndex < kSubdivision; ++lonIndex) {
-	//		uint32_t start = (latIndex * kSubdivision + lonIndex) * 6;
-	//		float lon = lonIndex * kLonEvery;
-
-
-	//		uint32_t startIndex = (latIndex * kSubdivision + lonIndex) * 6;
-	//		float u = float(lonIndex) / float(kSubdivision);
-	//		float v = 1.0f - float(latIndex) / float(kSubdivision);
-	//		float uStep = 1.0f / float(kSubdivision);
-	//		float vStep = 1.0f / float(kSubdivision);
-
-	//		// a: 基準点 (lat, lon)
-	//		vertexData[start].position.x = cos(lat) * cos(lon);
-	//		vertexData[start].position.y = sin(lat);
-	//		vertexData[start].position.z = cos(lat) * sin(lon);
-	//		vertexData[start].position.w = 1.0f;
-	//		vertexData[start].texcoord = { u, v };
-
-	//		vertexData[start].normal.x = vertexData[start].position.x;
-	//		vertexData[start].normal.y = vertexData[start].position.y;
-	//		vertexData[start].normal.z = vertexData[start].position.z;
-
-	//		// b: (lat + θd, lon)
-	//		vertexData[start + 1].position.x = cos(lat + kLatEvery) * cos(lon);
-	//		vertexData[start + 1].position.y = sin(lat + kLatEvery);
-	//		vertexData[start + 1].position.z = cos(lat + kLatEvery) * sin(lon);
-	//		vertexData[start + 1].position.w = 1.0f;
-	//		vertexData[start + 1].texcoord = { u, v - vStep };
-
-	//		vertexData[start + 1].normal.x = vertexData[start + 1].position.x;
-	//		vertexData[start + 1].normal.y = vertexData[start + 1].position.y;
-	//		vertexData[start + 1].normal.z = vertexData[start + 1].position.z;
-
-	//		// c: (lat, lon + φd)
-	//		vertexData[start + 2].position.x = cos(lat) * cos(lon + kLonEvery);
-	//		vertexData[start + 2].position.y = sin(lat);
-	//		vertexData[start + 2].position.z = cos(lat) * sin(lon + kLonEvery);
-	//		vertexData[start + 2].position.w = 1.0f;
-	//		vertexData[start + 2].texcoord = { u + uStep, v };
-
-	//		vertexData[start + 2].normal.x = vertexData[start + 2].position.x;
-	//		vertexData[start + 2].normal.y = vertexData[start + 2].position.y;
-	//		vertexData[start + 2].normal.z = vertexData[start + 2].position.z;
-
-	//		// c (2つ目の三角形の開始点として再利用)
-	//		vertexData[start + 3] = vertexData[start + 2];
-
-	//		vertexData[start + 3].normal.x = vertexData[start + 3].position.x;
-	//		vertexData[start + 3].normal.y = vertexData[start + 3].position.y;
-	//		vertexData[start + 3].normal.z = vertexData[start + 3].position.z;
-
-	//		// b (2つ目の三角形の開始点として再利用)
-	//		vertexData[start + 4] = vertexData[start + 1];
-
-	//		vertexData[start + 4].normal.x = vertexData[start + 4].position.x;
-	//		vertexData[start + 4].normal.y = vertexData[start + 4].position.y;
-	//		vertexData[start + 4].normal.z = vertexData[start + 4].position.z;
-
-	//		// d: (lat + θd, lon + φd)
-	//		vertexData[start + 5].position.x = cos(lat + kLatEvery) * cos(lon + kLonEvery);
-	//		vertexData[start + 5].position.y = sin(lat + kLatEvery);
-	//		vertexData[start + 5].position.z = cos(lat + kLatEvery) * sin(lon + kLonEvery);
-	//		vertexData[start + 5].position.w = 1.0f;
-	//		vertexData[start + 5].texcoord = { u + uStep, v - vStep };
-
-	//		vertexData[start + 5].normal.x = vertexData[start + 5].position.x;
-	//		vertexData[start + 5].normal.y = vertexData[start + 5].position.y;
-	//		vertexData[start + 5].normal.z = vertexData[start + 5].position.z;
-
-	//	}
-	//}
-
-
+	
 
 	bool useBillboard = true;
 	int cameraViewMode = 1;
@@ -1623,12 +1347,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	materialDataParticle->enableLighting = false;
 	materialDataParticle->uvTransform = MakeIdentity4x4();
 
-	Microsoft::WRL::ComPtr<ID3D12Resource>  materialResourceSprite = CreateBufferResource(device, sizeof(Material));
-	Material* materialDataSprite = nullptr;
-	materialResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&materialDataSprite));
-	materialDataSprite->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-	materialDataSprite->enableLighting = false;
-	materialDataSprite->uvTransform = MakeIdentity4x4();
+	
 
 	Microsoft::WRL::ComPtr<ID3D12Resource>  indexResourceSprite = CreateBufferResource(device, sizeof(uint32_t) * 6);
 	D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
@@ -1722,6 +1441,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		}
 		else {
 			input->Update();
+			sprite->Update();
+
 
 			if (input->PushKey(DIK_0)) {
 				OutputDebugStringA("Hit 0\n");
@@ -1820,11 +1541,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 
 			if (ImGui::CollapsingHeader("Sprite", ImGuiTreeNodeFlags_DefaultOpen)) {
-				ImGui::PushID("sprite");
-				ImGui::ColorEdit4("Material Color (RGBA)", &materialDataSprite->color.x, colorFlags);
-				ImGui::DragFloat3("scale", &transformSprite.scale.x, 0.01f);
-				ImGui::DragFloat3("rotate", &transformSprite.rotate.x, 0.01f);
-				ImGui::DragFloat3("translate", &transformSprite.translate.x, 1.0f);
+				ImGui::PushID("sprite");			
 				ImGui::SeparatorText("UV Transform");
 				ImGui::DragFloat2("UVTranslate", &uvTransformSprite.translate.x, 0.01f, -10.0f, 10.0f);
 				ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
@@ -1896,12 +1613,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				cameraData->worldPosition = cameraTransform.translate;
 			}
 
-			Matrix4x4 worldMatrixSprite = MakeAffineMatrix(transformSprite.scale, transformSprite.rotate, transformSprite.translate);
-			Matrix4x4 viewMatrixSprite = MakeIdentity4x4();
-			Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(WinApp::kClientWidth), float(WinApp::kClientHeight), 0.0f, 100.0f);
-			Matrix4x4 worldViewProjectionMatrixSprite = Multiply(worldMatrixSprite, Multiply(viewMatrixSprite, projectionMatrixSprite));
-			transformationMatrixDataSprite->WVP = worldViewProjectionMatrixSprite;
-			transformationMatrixDataSprite->world = worldMatrixSprite;
+			
 
 			//transform.rotate.y += 0.03f;
 			Matrix4x4 worldMatrix = MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
@@ -1925,8 +1637,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			Matrix4x4 uvTransformMatrix = MakeScaleMatrix(uvTransformSprite.scale);
 			uvTransformMatrix = Multiply(uvTransformMatrix, MakeRotateZMatrix(uvTransformSprite.rotate.z));
-			uvTransformMatrix = Multiply(uvTransformMatrix, MakeTranslationMatrix(uvTransformSprite.translate));
-			materialDataSprite->uvTransform = uvTransformMatrix;
+			uvTransformMatrix = Multiply(uvTransformMatrix, MakeTranslationMatrix(uvTransformSprite.translate));			
 			cameraData->worldPosition = debugCamera.translation_;
 
 			if (input->PushKey(DIK_SPACE)) {
@@ -2055,7 +1766,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			// --- ここに毎フレームの描画処理を記述する ---
 			dxCommon->PreDraw();
 
-			spriteCommon->CommonDrawSetting();			
+			
+			
 
 			commandList->SetGraphicsRootSignature(rootSignature.Get());
 			commandList->SetPipelineState(graphicsPipelineState.Get());
@@ -2068,7 +1780,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 
-			commandList->SetGraphicsRootConstantBufferView(0, materialResource->GetGPUVirtualAddress());
+			commandList->SetGraphicsRootConstantBufferView(0, materialResource->GetGPUVirtualAddress());			
 			commandList->SetGraphicsRootConstantBufferView(1, wvpResource->GetGPUVirtualAddress());
 			commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource->GetGPUVirtualAddress());
 			commandList->IASetIndexBuffer(&indexBufferViewSprite);
@@ -2079,14 +1791,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			commandList->SetGraphicsRootConstantBufferView(1, wvpResourceSphere->GetGPUVirtualAddress());
 			commandList->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU);
 			commandList->IASetVertexBuffers(0, 1, &vertexBufferViewSphere);
-			commandList->DrawInstanced(vertexCount, 1, 0, 0);
-
-			commandList->SetGraphicsRootConstantBufferView(0, materialResourceSprite->GetGPUVirtualAddress());
-			commandList->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU);
-			commandList->IASetVertexBuffers(0, 1, &vertexBufferViewSprite);
-			commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceSprite->GetGPUVirtualAddress());
-			commandList->DrawInstanced(6, 1, 0, 0);
-			commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
+			commandList->DrawInstanced(vertexCount, 1, 0, 0);			
 
 			//terrain
 			commandList->SetGraphicsRootConstantBufferView(0, materialResource2->GetGPUVirtualAddress());
@@ -2113,7 +1818,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 
 
-
+			spriteCommon->CommonDrawSetting();
+			sprite->Draw();
 
 
 #ifdef USE_IMGUI
