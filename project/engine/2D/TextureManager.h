@@ -16,6 +16,8 @@ public:
 	void Initialize(DirectXCommon*dxCommon);
 	//テクスチャファイルの読み込み
 	void LoadTexture(const std::string& filePath);
+	//メタデータの取得
+	const DirectX::TexMetadata& GetMetaData(uint32_t textureIndex);
 private:
 	DirectXCommon* dxCommon_ = nullptr;
 	// テクスチャ1枚分のデータ
@@ -34,4 +36,5 @@ private:
 	TextureManager(const TextureManager&) = delete;
 	TextureManager& operator=(const TextureManager&) = delete;
 	std::vector<TextureData>textureDatas;
+	
 };

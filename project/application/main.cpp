@@ -737,6 +737,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	dxCommon->Initialize(winApp);
 
 	TextureManager::GetInstance()->Initialize(dxCommon);
+	TextureManager::GetInstance()->LoadTexture("resources/uvChecker.png");
 
 	//Sprite
 	SpriteCommon* spriteCommon = nullptr;

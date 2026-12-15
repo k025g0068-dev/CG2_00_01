@@ -1,6 +1,7 @@
 #include "TextureManager.h"
 #include "DirectXCommon.h"
 #include "StringUtility.h"
+#include <algorithm>
 #include <cassert>
 
 TextureManager* TextureManager::instance = nullptr;
@@ -50,16 +51,22 @@ void TextureManager::LoadTexture(const std::string& filePath) {
 	srvDesc.Format = textureData.metaData.format;
 	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
 	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-	srvDesc.Texture2D.MipLevels = UINT(textureData.metaData.mipLevels);
-
-	//設定をもとにSRVの生成
-	dxCommon_->GetDevice()->CreateShaderResourceView(textureData.resource.Get(), &srvDesc, textureData.srvHandleCPU);
+	srvDesc.Texture2D.MipLevels = UINT(textureData.metaData.mipLevels);	
 
 	// 設定をもとにSRVの生成
 	dxCommon_->GetDevice()->CreateShaderResourceView(textureData.resource.Get(), &srvDesc, textureData.srvHandleCPU);
 
 	// テクスチャデータ転送
 	dxCommon_->UploadTextureData(textureData.resource, mipImages);
+}
+
+const DirectX::TexMetadata& TextureManager::GetMetaData(uint32_t textureIndex) {
+	//範囲外指定違反チェック
+	assert(textureIndex < textureDatas.size());
+
+	//テクスチャデータの参照を取得
+	TextureData& textureData = textureDatas[textureIndex];
+	return textureData.metaData;
 }
 
 TextureManager* TextureManager::GetInstance() {

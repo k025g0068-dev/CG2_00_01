@@ -47,6 +47,20 @@ public:
 	//サイズ	
 	const Vector2& GetSize()const { return size; }
 	void SetSize(const Vector2& size) { this->size = size; }
+	//setter
+	void SetAnchorPoint(const Vector2& anchorPoint) { this->anchorPoint = anchorPoint; }
+	void SetIsFlipX(bool isFlipX) { isFlipX_ = isFlipX; }
+	void SetIsFlipY(bool isFlipY) { isFlipY_ = isFlipY; }
+	//テクスチャ指定範囲setter
+	void SetTextureLeftTop(const Vector2& textureLeftTop) { this->textureLeftTop = textureLeftTop; }
+	void SetTextureSize(const Vector2& textureSize) { this->textureSize = textureSize; }
+	//getter
+	const Vector2& GetAnchorPoint() const { return anchorPoint; }
+	bool GetIsFlipX() const { return isFlipX_; }
+	bool GetIsFlipY() const { return isFlipY_; }
+	//テクスチャ指定範囲getter
+	const Vector2& GetTextureKeftTop()const { return textureLeftTop; }
+	const Vector2& GetTextureSize()const { return textureSize; }
 private:
 	SpriteCommon* spriteCommon_ = nullptr;
 
@@ -69,4 +83,17 @@ private:
 
 	float rotation = 0.0f;
 	Vector2 size = { 640.0f,360.0f };
+	Vector2 anchorPoint = { 0.0f,0.0f };
+	//左右フリップ
+	bool isFlipX_ = false;
+	//上下フリップ
+	bool isFlipY_ = false;
+	//テクスチャ左上座標
+	Vector2 textureLeftTop = { 0.0f,0.0f };
+	//テクスチャ切り出しサイズ
+	Vector2 textureSize = { 100.0f,100.0f };	
+	//テクスチャ番号
+	uint32_t textureIndex = 0;
+	//テクスチャサイズをイメージに合わせる
+	void AdjustTextureSize();
 };
