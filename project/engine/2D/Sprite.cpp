@@ -4,18 +4,23 @@
 #include "TextureManager.h"
 #include <MyMath.h>
 
-void Sprite::Initialize(SpriteCommon* spriteCommon) {
+void Sprite::Initialize(SpriteCommon* spriteCommon, uint32_t textureIndex) {
 	spriteCommon_ = spriteCommon;
+
+	// テクスチャ番号が指定されていれば、テクスチャサイズを画像に合わせる
+	if (textureIndex != UINT32_MAX) {
+		this->textureIndex = textureIndex;
+		AdjustTextureSize();  
+	}
 
 	CreateVertexData();
 	CreateMaterialData();
 	CreateTransformationData();
 }
-
 void Sprite::Update() {
 	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex);
 	float tex_left = textureLeftTop.x / static_cast<float>(metadata.width);
-	float tex_right = (textureLeftTop.x + textureSize.x) / static_cast<float>(metadata.height);
+	float tex_right = (textureLeftTop.x + textureSize.x) / static_cast<float>(metadata.width);
 	float tex_top = textureLeftTop.y / static_cast<float>(metadata.height);
 	float tex_bottom = (textureLeftTop.y + textureSize.y) / static_cast<float>(metadata.height);
 
@@ -23,7 +28,7 @@ void Sprite::Update() {
 	float left = 0.0f - anchorPoint.x;
 	float right = 1.0f - anchorPoint.x;
 	float top = 0.0f - anchorPoint.y;
-	float bottom = 1.0f - anchorPoint.y;	
+	float bottom = 1.0f - anchorPoint.y;
 
 	//左右反転
 	if (isFlipX_) {
@@ -41,11 +46,11 @@ void Sprite::Update() {
 
 	// 左下
 	vertexData[0].position = { left, bottom, 0.0f, 1.0f };
-	vertexData[0].texcoord = { tex_left, tex_bottom }; 
+	vertexData[0].texcoord = { tex_left, tex_bottom };
 	vertexData[0].normal = { 0.0f, 0.0f, -1.0f };
 	// 左上
 	vertexData[1].position = { left, top, 0.0f, 1.0f };
-	vertexData[1].texcoord = { tex_left, tex_top };    
+	vertexData[1].texcoord = { tex_left, tex_top };
 	vertexData[1].normal = { 0.0f, 0.0f, -1.0f };
 	// 右下
 	vertexData[2].position = { right, bottom, 0.0f, 1.0f };
@@ -53,7 +58,7 @@ void Sprite::Update() {
 	vertexData[2].normal = { 0.0f, 0.0f, -1.0f };
 	// 右上
 	vertexData[3].position = { right, top, 0.0f, 1.0f };
-	vertexData[3].texcoord = { tex_right, tex_top };   
+	vertexData[3].texcoord = { tex_right, tex_top };
 	vertexData[3].normal = { 0.0f, 0.0f, -1.0f };
 
 	// インデックスリソースにデータを書き込む(6個分)
@@ -95,10 +100,8 @@ void Sprite::Draw() {
 	// 座標変換行列CBufferの場所を設定
 	commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResource->GetGPUVirtualAddress());
 
-	// SRVのDescriptorTableの先頭を設定
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU = dxCommon->GetSrvDescriptorHeap()->GetGPUDescriptorHandleForHeapStart();
-	textureSrvHandleGPU.ptr += dxCommon->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-	commandList->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU);
+	//スプライトのテクスチャ番号から取得
+	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex));
 
 	// 描画!(DrawCall/ドローコール)
 	commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
@@ -156,8 +159,6 @@ void Sprite::CreateMaterialData() {
 	materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	materialData->enableLighting = false;
 	materialData->uvTransform = MakeIdentity4x4();
-
-
 
 }
 

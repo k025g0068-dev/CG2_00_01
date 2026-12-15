@@ -18,6 +18,7 @@ public:
 	void LoadTexture(const std::string& filePath);
 	//メタデータの取得
 	const DirectX::TexMetadata& GetMetaData(uint32_t textureIndex);
+	D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(uint32_t textureIndex);
 private:
 	DirectXCommon* dxCommon_ = nullptr;
 	// テクスチャ1枚分のデータ

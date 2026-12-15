@@ -173,3 +173,4 @@ void SpriteCommon::CreateRootSignature() {
 		IID_PPV_ARGS(&rootSignature_));
 	assert(SUCCEEDED(hr));
 }
+

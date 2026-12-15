@@ -42,7 +42,8 @@ void TextureManager::LoadTexture(const std::string& filePath) {
 	textureData.resource = dxCommon_->CreateTextureResource(textureData.metaData);
 
 	//テクスチャデータの要素数番号をSRVのインデックスとする
-	uint32_t srvIndex = static_cast<uint32_t>(textureDatas.size() - 1);
+	static const uint32_t kSRVIndexStart = 6;   
+	uint32_t srvIndex = static_cast<uint32_t>(textureDatas.size() - 1) + kSRVIndexStart;
 
 	textureData.srvHandleCPU = dxCommon_->GetSRVCPUDescriptorHandle(srvIndex);
 	textureData.srvHandleGPU = dxCommon_->GetSRVGPUDescriptorHandle(srvIndex);
@@ -79,4 +80,12 @@ TextureManager* TextureManager::GetInstance() {
 void TextureManager::Finalize() {
 	delete instance;
 	instance = nullptr;
+}
+
+D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(uint32_t textureIndex) {
+	// 範囲外指定違反チェック
+	assert(textureIndex < textureDatas.size());
+
+	TextureData& textureData = textureDatas[textureIndex];
+	return textureData.srvHandleGPU;
 }

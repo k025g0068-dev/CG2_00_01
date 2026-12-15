@@ -29,38 +29,52 @@ struct TransformationMatrix {
 class SpriteCommon;
 class Sprite {
 public:
-	void Initialize(SpriteCommon* spriteCommon);
+	void Initialize(SpriteCommon* spriteCommon,uint32_t textureIndex=UINT32_MAX);
 	void Update();
 	void Draw();
 
 	Vector2 position = { 0.0f,0.0f };
 	//getter
 	const Vector2& GetPosition()const { return position; }
+	
 	//setter
 	void SetPosition(const Vector2& position) { this->position = position; }
+	
 	//回転
 	float GetRotation() const { return rotation; }
 	void SetRotation(float rotation) { this->rotation = rotation; }
+	
 	//色
 	const Vector4& GetColor()const { return materialData->color; }
 	void SetColor(const Vector4& color) { materialData->color = color; }
+	
 	//サイズ	
 	const Vector2& GetSize()const { return size; }
 	void SetSize(const Vector2& size) { this->size = size; }
+	
 	//setter
 	void SetAnchorPoint(const Vector2& anchorPoint) { this->anchorPoint = anchorPoint; }
 	void SetIsFlipX(bool isFlipX) { isFlipX_ = isFlipX; }
 	void SetIsFlipY(bool isFlipY) { isFlipY_ = isFlipY; }
+	
 	//テクスチャ指定範囲setter
 	void SetTextureLeftTop(const Vector2& textureLeftTop) { this->textureLeftTop = textureLeftTop; }
 	void SetTextureSize(const Vector2& textureSize) { this->textureSize = textureSize; }
+	
+	//テクスチャ番号 getter
+	uint32_t GetTextureIndex()const { return textureIndex; }
+
 	//getter
 	const Vector2& GetAnchorPoint() const { return anchorPoint; }
 	bool GetIsFlipX() const { return isFlipX_; }
 	bool GetIsFlipY() const { return isFlipY_; }
+	
 	//テクスチャ指定範囲getter
 	const Vector2& GetTextureKeftTop()const { return textureLeftTop; }
 	const Vector2& GetTextureSize()const { return textureSize; }
+
+	//テクスチャ番号　setter
+	void SetTextureIndex(uint32_t textureIndex) { this->textureIndex = textureIndex; }
 private:
 	SpriteCommon* spriteCommon_ = nullptr;
 
@@ -96,4 +110,6 @@ private:
 	uint32_t textureIndex = 0;
 	//テクスチャサイズをイメージに合わせる
 	void AdjustTextureSize();
+
+	
 };

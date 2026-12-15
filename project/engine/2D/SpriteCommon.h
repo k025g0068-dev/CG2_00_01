@@ -9,7 +9,7 @@ public:
 	//共通描画設定
 	void CommonDrawSetting();
 public:
-	DirectXCommon* GetDxCommon()const { return dxCommon_; }
+	DirectXCommon* GetDxCommon()const { return dxCommon_; }		
 private:
 	//ルートシグネチャ
 	void CreateRootSignature();
